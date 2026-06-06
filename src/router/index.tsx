@@ -4,6 +4,9 @@ import RegisterPage     from '../pages/RegisterPage'
 import ForgotPasswordPage from '../pages/ForgotPasswordPage'
 import ResetPasswordPage  from '../pages/ResetPasswordPage'
 import SelectRolePage   from '../pages/SelectRolePage'
+import ClienteDashboardPage from '../pages/ClienteDashboardPage'
+import TecnicoDashboardPage  from '../pages/TecnicoDashboardPage'
+import RegistroTecnicoPage   from '../pages/RegistroTecnicoPage'
 
 export function AppRouter() {
   return (
@@ -13,6 +16,9 @@ export function AppRouter() {
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       <Route path="/reset-password"  element={<ResetPasswordPage />} />
       <Route path="/select-role"     element={<SelectRolePage />} />
+      <Route path="/cliente"         element={<ClienteDashboardPage />} />
+      <Route path="/tecnico"          element={<TecnicoDashboardPage />} />
+      <Route path="/registro-tecnico" element={<RegistroTecnicoPage />} />
     </Routes>
   )
 }

@@ -132,12 +132,14 @@ function RegisterPage() {
 
             {/* Texto legal */}
             <p className="text-[10px] text-ink-muted text-center leading-relaxed mt-4">
-              Al registrarte aceptás nuestras{' '}
-              <Link to="/condiciones" className="underline underline-offset-2 text-ink font-medium">Condiciones</Link>
-              {', la '}
-              <Link to="/privacidad" className="underline underline-offset-2 text-ink font-medium">Política de privacidad</Link>
-              {' y la '}
-              <Link to="/cookies" className="underline underline-offset-2 text-ink font-medium">Política de cookies</Link>.
+              Al registrarte aceptás nuestras Condiciones, la{' '}
+              <a
+                href={`${import.meta.env.VITE_API_BASE_URL.replace('/api', '')}/politicaPrivacidad/politicasPrivacidad.pdf`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline underline-offset-2 text-ink font-medium"
+              >Política de privacidad</a>
+              {' y la Política de cookies.'}
             </p>
 
             <p className="text-center text-sm text-ink-muted mt-3">

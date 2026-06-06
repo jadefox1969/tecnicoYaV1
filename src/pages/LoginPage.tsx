@@ -191,6 +191,23 @@ function LoginPage() {
                   Regístrate
                 </Link>
               </p>
+
+              <div className="my-6 h-px bg-zinc-100" />
+
+              {/* Descarga app Android */}
+              <a
+                href="https://expo.dev/accounts/ecaballero/projects/servicesV5/builds/02ce2b2c-9c9a-4584-a876-223a607b6ffa"
+                download
+                className="flex items-center justify-center gap-3 w-full py-3 rounded-2xl bg-zinc-900 text-white hover:bg-zinc-700 active:scale-[0.98] transition-all"
+              >
+                <svg viewBox="0 0 24 24" className="w-5 h-5 fill-current flex-shrink-0" aria-hidden="true">
+                  <path d="M17.523 15.341a.97.97 0 0 1-.97-.97V9.63a.97.97 0 1 1 1.94 0v4.741a.97.97 0 0 1-.97.97zm-11.046 0a.97.97 0 0 1-.97-.97V9.63a.97.97 0 1 1 1.94 0v4.741a.97.97 0 0 1-.97.97zM6.812 7.21c0-.313.254-.567.567-.567h9.242c.313 0 .567.254.567.567v8.5a.567.567 0 0 1-.567.567H6.38a.567.567 0 0 1-.567-.567V7.21zm1.927-3.94 1.028-1.892a.207.207 0 0 0-.366-.194L8.36 3.09a5.998 5.998 0 0 0-2.987 5.186h13.254A5.998 5.998 0 0 0 15.64 3.09l-1.04-1.906a.207.207 0 0 0-.367.194l1.029 1.892A5.952 5.952 0 0 0 12 2.548a5.952 5.952 0 0 0-3.261.722zM10.5 5.25a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0zm4.5 0a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0z"/>
+                </svg>
+                <div className="text-left leading-tight">
+                  <p className="text-[10px] text-white/60 font-medium">Descarga la app</p>
+                  <p className="text-sm font-black">TécnicoYa para Android</p>
+                </div>
+              </a>
             </div>
           </div>
         </main>

@@ -21,4 +21,12 @@
   /* Superficies */
   --color-surface:       #FFFFFF;
   --color-surface-muted: #F4F4F5;
+
+  /* Animaciones */
+  --animate-slide-in-right: slideInRight 0.25s ease-out;
+}
+
+@keyframes slideInRight {
+  from { transform: translateX(100%); }
+  to   { transform: translateX(0); }
 }
