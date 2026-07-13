@@ -70,7 +70,7 @@ function LoginPage() {
           {/* Texto central */}
           <div className="flex flex-col gap-5">
             <h2 className="text-white font-black text-4xl xl:text-5xl leading-tight tracking-tight max-w-[420px]">
-              Conectamos técnicos con quienes más los necesitan
+              Conectamos Talleres y Tiendas con quienes más los necesitan
             </h2>
             <p className="text-white/75 text-base leading-relaxed max-w-[380px]">
               Gestiona tus servicios, recibe pedidos y crece tu negocio desde un solo lugar.
@@ -80,7 +80,7 @@ function LoginPage() {
             <div className="flex gap-8 pt-2">
               <div>
                 <p className="text-brand font-black text-2xl">1.200+</p>
-                <p className="text-white/60 text-xs font-medium mt-0.5">Técnicos activos</p>
+                <p className="text-white/60 text-xs font-medium mt-0.5">Talleres y Tiendas activas</p>
               </div>
               <div>
                 <p className="text-brand font-black text-2xl">4.8<span className="text-lg">★</span></p>

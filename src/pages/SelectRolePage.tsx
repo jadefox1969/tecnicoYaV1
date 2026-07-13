@@ -95,7 +95,7 @@ function SelectRolePage() {
                   transition-all duration-150
                 "
               >
-                Como Técnico de servicios?
+                Como Tienda o Taller?
               </button>
             </div>
 
