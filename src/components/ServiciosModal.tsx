@@ -111,7 +111,7 @@ export default function ServiciosModal({ isOpen, onClose }: Props) {
 
           {/* Badge */}
           <div className="inline-flex items-center gap-2 bg-ink text-brand text-xs font-black px-3 py-1.5 rounded-full mb-4 uppercase tracking-wider">
-            <span>⚡</span> UbuntuPomodoro · TécnicoYa
+            <span>⚡</span> UbuntuPomodoro · AquiHay360.com
           </div>
 
           {/* Headline */}
@@ -142,7 +142,7 @@ export default function ServiciosModal({ isOpen, onClose }: Props) {
 
           {/* Features grid */}
           <div className="px-6 pt-6 pb-2">
-            <p className="text-xs font-black text-ink-muted uppercase tracking-widest mb-4">¿Por qué TécnicoYa?</p>
+            <p className="text-xs font-black text-ink-muted uppercase tracking-widest mb-4">¿Por qué AquiHay360.com?</p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {FEATURES.map(f => (
                 <div

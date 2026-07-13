@@ -57,7 +57,7 @@ export default function TutorialModal({ isOpen, onClose }: Props) {
         <div className="flex items-center justify-between px-5 py-3.5 bg-ink flex-shrink-0">
           <div className="flex items-center gap-2.5">
             <div className="w-7 h-7 rounded-lg bg-brand flex items-center justify-center font-black text-sm text-ink">T</div>
-            <span className="text-white font-bold text-base tracking-tight">TécnicoYa</span>
+            <span className="text-white font-bold text-base tracking-tight">AquiHay360.com</span>
             <span className="text-[10px] font-bold px-2.5 py-0.5 rounded-full uppercase tracking-wide bg-brand/20 text-brand">
               Guía de uso
             </span>

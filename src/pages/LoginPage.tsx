@@ -64,7 +64,7 @@ function LoginPage() {
                 <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/>
               </svg>
             </div>
-            <span className="text-white font-black text-lg tracking-tight">TécnicoYa</span>
+            <span className="text-white font-black text-lg tracking-tight">AquiHay360.com</span>
           </div>
 
           {/* Texto central */}
@@ -95,7 +95,7 @@ function LoginPage() {
 
           {/* Footer del panel */}
           <p className="text-white/30 text-xs">
-            UbuntuPomodoro © 2026 · TécnicoYa
+            UbuntuPomodoro © 2026 · AquiHay360.com
           </p>
         </div>
       </div>
@@ -205,7 +205,7 @@ function LoginPage() {
                 </svg>
                 <div className="text-left leading-tight">
                   <p className="text-[10px] text-white/60 font-medium">Descarga la app</p>
-                  <p className="text-sm font-black">TécnicoYa para Android</p>
+                  <p className="text-sm font-black">AquiHay360.com para Android</p>
                 </div>
               </a>
             </div>
@@ -213,7 +213,7 @@ function LoginPage() {
         </main>
 
         <footer className="text-center text-xs text-amber-800/60 font-medium py-5 lg:hidden">
-          UbuntuPomodoro © 2026 · TécnicoYa
+          UbuntuPomodoro © 2026 · AquiHay360.com
         </footer>
       </div>
 

@@ -27,7 +27,7 @@ function Navbar({ tabs, rightSlot, className = 'px-10 py-5' }: NavbarProps) {
         <div className="w-9 h-9 bg-ink rounded-lg flex items-center justify-center shadow-sm">
           <span className="text-brand font-black text-base leading-none">T</span>
         </div>
-        <span className="font-bold text-lg text-ink tracking-tight">TécnicoYa</span>
+        <span className="font-bold text-lg text-ink tracking-tight">AquiHay360.com</span>
       </Link>
 
       {/* Centro: tabs de navegación o links públicos */}

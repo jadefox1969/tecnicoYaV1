@@ -103,7 +103,7 @@ function ForgotPasswordPage() {
       </main>
 
       <footer className="text-center text-xs text-amber-800/60 font-medium py-5">
-        UbuntuPomodoro © 2026 · TécnicoYa
+        UbuntuPomodoro © 2026 · AquiHay360.com
       </footer>
     </div>
   )

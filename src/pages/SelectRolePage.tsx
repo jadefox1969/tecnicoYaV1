@@ -117,7 +117,7 @@ function SelectRolePage() {
               <Link to="/privacidad" className="underline underline-offset-2 text-ink font-medium">
                 Política de privacidad
               </Link>
-              {' '}de TécnicoYa.
+              {' '}de AquiHay360.com.
             </p>
 
           </div>
@@ -125,7 +125,7 @@ function SelectRolePage() {
       </main>
 
       <footer className="text-center text-xs text-amber-800/60 font-medium py-5">
-        UbuntuPomodoro © 2026 · TécnicoYa
+        UbuntuPomodoro © 2026 · AquiHay360.com
       </footer>
     </div>
   )
