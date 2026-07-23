@@ -8,6 +8,7 @@ import {
   toggleServicio,
   obtenerInteresados,
   responderSolicitud,
+  contarPendientesTecnico,
   type OfertaTecnico,
   type ClienteInteresado,
 } from '../services/tecnicoService'
@@ -107,12 +108,16 @@ function ServicioOfertaCard({
   servicio,
   oferta,
   toggling,
+  pendientes,
+  aceptados,
   onToggle,
   onVerInteresados,
 }: {
   servicio:         ServicioTecnico
   oferta:           OfertaTecnico | undefined
   toggling:         boolean
+  pendientes:       number
+  aceptados:        number
   onToggle:         (idServicio: number, estadoActual: string | undefined) => void
   onVerInteresados: (idServicio: number, nombre: string) => void
 }) {
@@ -151,13 +156,25 @@ function ServicioOfertaCard({
 
       {/* Ver clientes */}
       {activo && (
-        <button
-          onClick={() => onVerInteresados(idServicio, servicio.nombreServicio)}
-          className="flex items-center justify-between text-xs font-bold text-accent hover:text-accent/70 transition-colors"
-        >
-          Ver clientes interesados
-          <IconChevronRight />
-        </button>
+        <>
+          {pendientes > 0 && (
+            <span className="self-start text-xs font-bold text-ink bg-brand px-2.5 py-1 rounded-full">
+              {pendientes} cliente{pendientes > 1 ? 's' : ''} pendiente{pendientes > 1 ? 's' : ''}
+            </span>
+          )}
+          {aceptados > 0 && (
+            <span className="self-start text-xs font-bold text-emerald-700 bg-emerald-100 px-2.5 py-1 rounded-full">
+              {aceptados} solicitud{aceptados > 1 ? 'es' : ''} aceptada{aceptados > 1 ? 's' : ''}
+            </span>
+          )}
+          <button
+            onClick={() => onVerInteresados(idServicio, servicio.nombreServicio)}
+            className="flex items-center justify-between text-xs font-bold text-accent hover:text-accent/70 transition-colors"
+          >
+            Ver clientes interesados
+            <IconChevronRight />
+          </button>
+        </>
       )}
     </div>
   )
@@ -174,7 +191,8 @@ function ClienteCard({
   idUsuario:   number
   onResponded: () => void
 }) {
-  const [loading, setLoading] = useState(false)
+  const [loading,      setLoading]      = useState(false)
+  const [fotoAmpliada, setFotoAmpliada] = useState(false)
   const fotoUrl = cliente.foto ? `${API}/cliente/${cliente.foto}` : null
   const coords  = extraerCoordenadas(cliente.ubicacion)
 
@@ -190,11 +208,39 @@ function ClienteCard({
   }
 
   return (
+    <>
+      {/* Visor de foto a pantalla completa */}
+      {fotoAmpliada && fotoUrl && (
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/90 backdrop-blur-sm p-4"
+          onClick={() => setFotoAmpliada(false)}
+        >
+          <button
+            className="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white text-xl font-bold transition-colors"
+            onClick={e => { e.stopPropagation(); setFotoAmpliada(false) }}
+          >
+            ✕
+          </button>
+          <img
+            src={fotoUrl}
+            alt={cliente.nombreCliente ?? 'Cliente'}
+            className="max-h-[90vh] max-w-[95vw] object-contain rounded-2xl shadow-2xl"
+            onClick={e => e.stopPropagation()}
+          />
+        </div>
+      )}
+
     <div className="flex flex-col gap-3 p-4 bg-zinc-50 rounded-2xl border border-zinc-100">
       {/* Cabecera */}
       <div className="flex items-start gap-3">
         {fotoUrl ? (
-          <img src={fotoUrl} alt="" className="w-12 h-12 rounded-xl object-cover flex-shrink-0 bg-zinc-200" />
+          <img
+            src={fotoUrl}
+            alt=""
+            onClick={() => setFotoAmpliada(true)}
+            title="Ver foto"
+            className="w-12 h-12 rounded-xl object-cover flex-shrink-0 bg-zinc-200 cursor-pointer hover:opacity-80 transition-opacity"
+          />
         ) : (
           <div className="w-12 h-12 rounded-xl bg-zinc-200 flex items-center justify-center flex-shrink-0 text-xl">
             👤
@@ -220,6 +266,13 @@ function ClienteCard({
       {/* Descripción */}
       {cliente.descripcionTrabajo && (
         <p className="text-xs text-ink-soft leading-relaxed line-clamp-3">{cliente.descripcionTrabajo}</p>
+      )}
+
+      {/* Teléfono */}
+      {cliente.telefono && (
+        <p className="text-xs text-ink-soft">
+          <span className="font-bold text-ink">Celular: </span>{cliente.telefono}
+        </p>
       )}
 
       {/* Contacto */}
@@ -261,6 +314,7 @@ function ClienteCard({
         </div>
       )}
     </div>
+    </>
   )
 }
 
@@ -270,10 +324,12 @@ function InteresadosDrawer({
   servicio,
   idUsuario,
   onClose,
+  onDecision,
 }: {
-  servicio:  { idServicio: number; nombre: string }
-  idUsuario: number
-  onClose:   () => void
+  servicio:   { idServicio: number; nombre: string }
+  idUsuario:  number
+  onClose:    () => void
+  onDecision: () => void
 }) {
   const [interesados, setInteresados] = useState<ClienteInteresado[]>([])
   const [cargando,    setCargando]    = useState(true)
@@ -289,6 +345,11 @@ function InteresadosDrawer({
         setCargando(false)
       })
       .catch(() => { setError('No se pudo conectar'); setCargando(false) })
+  }
+
+  function handleResponded() {
+    cargar()
+    onDecision()
   }
 
   useEffect(() => { cargar() }, [servicio.idServicio])
@@ -351,7 +412,7 @@ function InteresadosDrawer({
               key={c.idSolicitud}
               cliente={c}
               idUsuario={idUsuario}
-              onResponded={cargar}
+              onResponded={handleResponded}
             />
           ))}
         </div>
@@ -372,6 +433,8 @@ function TecnicoDashboardPage() {
   const [esTecnico,       setEsTecnico]       = useState(false)
   const [ofertas,         setOfertas]         = useState<OfertaTecnico[]>([])
   const [serviciosMaster, setServiciosMaster] = useState<ServicioTecnico[]>([])
+  const [pendientesMapa,  setPendientesMapa]  = useState<Record<string, number>>({})
+  const [aceptadosMapa,   setAceptadosMapa]   = useState<Record<string, number>>({})
   const [toggling,        setToggling]        = useState<Set<number>>(new Set())
   const [drawerServicio,  setDrawerServicio]  = useState<{ idServicio: number; nombre: string } | null>(null)
   const [perfilAbierto,   setPerfilAbierto]   = useState(false)
@@ -383,7 +446,8 @@ function TecnicoDashboardPage() {
     Promise.all([
       obtenerOfertasTecnico(idUsuario),
       listarServicios(),
-    ]).then(([ofertasRes, serviciosRes]) => {
+      contarPendientesTecnico(idUsuario),
+    ]).then(([ofertasRes, serviciosRes, pendientesRes]) => {
       if (cancelado) return
       if (ofertasRes.success) {
         setEsTecnico(ofertasRes.esTecnico)
@@ -391,6 +455,10 @@ function TecnicoDashboardPage() {
       }
       if (serviciosRes.success) {
         setServiciosMaster(serviciosRes.servicios)
+      }
+      if (pendientesRes.success) {
+        setPendientesMapa(pendientesRes.mapaPendientes)
+        setAceptadosMapa(pendientesRes.mapaAceptados)
       }
       setCargando(false)
     }).catch(() => {
@@ -437,6 +505,15 @@ function TecnicoDashboardPage() {
     }
 
     setToggling(prev => { const s = new Set(prev); s.delete(idServicio); return s })
+  }
+
+  function refrescarPendientes() {
+    contarPendientesTecnico(idUsuario).then(res => {
+      if (res.success) {
+        setPendientesMapa(res.mapaPendientes)
+        setAceptadosMapa(res.mapaAceptados)
+      }
+    })
   }
 
   function handleLogout() {
@@ -511,6 +588,12 @@ function TecnicoDashboardPage() {
 
   const navbarRightSlot = (
     <>
+      <button
+        onClick={() => navigate('/cliente')}
+        className="hidden sm:flex items-center gap-1.5 px-3.5 h-9 rounded-full bg-black/10 hover:bg-black/20 text-ink text-xs font-bold transition-colors"
+      >
+        🙋 Quiero comprar/Quiero servicio tecnico
+      </button>
       <button className="relative w-9 h-9 rounded-full bg-black/10 hover:bg-black/20 flex items-center justify-center text-ink transition-colors">
         <IconBell />
         <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-red-500 border-2 border-white" />
@@ -598,6 +681,8 @@ function TecnicoDashboardPage() {
                   servicio={s}
                   oferta={oferta}
                   toggling={toggling.has(idServicio)}
+                  pendientes={pendientesMapa[String(idServicio)] ?? 0}
+                  aceptados={aceptadosMapa[String(idServicio)] ?? 0}
                   onToggle={handleToggle}
                   onVerInteresados={(id, nom) => setDrawerServicio({ idServicio: id, nombre: nom })}
                 />
@@ -613,6 +698,7 @@ function TecnicoDashboardPage() {
           servicio={drawerServicio}
           idUsuario={idUsuario}
           onClose={() => setDrawerServicio(null)}
+          onDecision={refrescarPendientes}
         />
       )}
     </div>

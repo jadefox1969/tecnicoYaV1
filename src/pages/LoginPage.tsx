@@ -5,6 +5,7 @@ import Button from '../components/Button'
 import Input from '../components/Input'
 import heroBg from '../assets/hero.png'
 import { login, saveSession } from '../services/authService'
+import { esUsuarioTecnico } from '../services/tecnicoService'
 
 function LoginPage() {
   const [email, setEmail] = useState('')
@@ -26,7 +27,8 @@ function LoginPage() {
         return
       }
       saveSession(res.token, res.user)
-      navigate('/select-role')
+      const esTecnico = await esUsuarioTecnico(res.user.idUsuario)
+      navigate(esTecnico ? '/tecnico' : '/cliente')
     } catch {
       setError('No se pudo conectar con el servidor. Intenta de nuevo.')
     } finally {

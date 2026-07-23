@@ -2,7 +2,8 @@ import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { clearSession, getUser } from '../services/authService'
 import Navbar from '../components/Navbar'
-import { listarSolicitudes, obtenerTecnicosAceptaron, anularSolicitud, listarServicios, crearSolicitud, obtenerTecnicosInteresados, eliminarAceptacion, type Solicitud, type ServicioTecnico, type TecnicoInteresado } from '../services/clienteService'
+import { listarSolicitudes, obtenerTecnicosAceptaron, contarTecnicosPorServicio, anularSolicitud, listarServicios, crearSolicitud, obtenerTecnicosInteresados, eliminarAceptacion, type Solicitud, type ServicioTecnico, type TecnicoInteresado } from '../services/clienteService'
+import { esUsuarioTecnico } from '../services/tecnicoService'
 
 // ── Íconos ─────────────────────────────────────────────────────────────────
 
@@ -150,7 +151,7 @@ function ModalTecnicosInteresados({
         <div className="flex items-center justify-between px-6 pt-6 pb-4 border-b border-zinc-100 flex-shrink-0">
           <div>
             <p className="text-xs font-bold text-ink-muted uppercase tracking-wide mb-0.5">Solicitud</p>
-            <h3 className="font-black text-ink text-lg leading-tight">Técnicos Interesados</h3>
+            <h3 className="font-black text-ink text-lg leading-tight">Tiendas o Técnicos Interesados</h3>
             <p className="text-xs text-ink-muted mt-0.5">{nombreServicio}</p>
           </div>
           <button
@@ -318,7 +319,7 @@ function ServicioCard({ s, onAnular }: { s: Solicitud; onAnular: (id: number) =>
 
           {/* Fecha */}
           <p className="text-[11px] text-ink-muted mt-0.5">
-            {new Date(s.fechaRegistro).toLocaleDateString('es-BO')}
+           Fecha de solicitud:{new Date(s.fechaRegistro).toLocaleDateString('es-BO')}
           </p>
         </div>
       </div>
@@ -332,6 +333,10 @@ function ServicioCard({ s, onAnular }: { s: Solicitud; onAnular: (id: number) =>
           <span className="font-semibold text-ink-muted">Categoría: </span>
           <span className="text-accent font-semibold">{s.nombreServicio || '—'}</span>
         </p>
+        <p className="text-ink-soft">
+          <span className="font-semibold text-ink-muted">Técnicos o Tiendas disponibles: </span>
+          {s.tecnicosDisponibles}
+        </p>
         {s.ubicacion && (
           <p className="text-ink-soft">
             <span className="font-semibold text-ink-muted">Ubicación: </span>
@@ -342,6 +347,7 @@ function ServicioCard({ s, onAnular }: { s: Solicitud; onAnular: (id: number) =>
 
       {/* Descripción */}
       <p className="text-[11px] text-ink-muted leading-relaxed border-t border-zinc-100 pt-2 line-clamp-2">
+        <span className="font-semibold text-ink-muted">Descripción del Bien o Servicio: </span>
         {s.descripcionTrabajo}
       </p>
 
@@ -355,7 +361,7 @@ function ServicioCard({ s, onAnular }: { s: Solicitud; onAnular: (id: number) =>
           hover:bg-zinc-800 active:scale-[0.97]
           transition-all duration-150
         ">
-          Ver Detalles
+          Ver quienes estan interesados
         </button>
         {puedeAnular ? (
           <button
@@ -572,12 +578,12 @@ function ModalNuevoServicio({
                 <button
                   type="button"
                   onClick={() => inputFotoRef.current?.click()}
-                  className="w-full rounded-2xl border-2 border-dashed border-zinc-300 bg-zinc-50 hover:bg-zinc-100 transition-colors overflow-hidden"
+                  className="block w-2/3 mx-auto aspect-square rounded-2xl border-2 border-dashed border-zinc-300 bg-zinc-50 hover:bg-zinc-100 transition-colors overflow-hidden"
                 >
                   {preview ? (
-                    <img src={preview} alt="preview" className="w-full h-48 object-cover" />
+                    <img src={preview} alt="preview" className="w-full h-full object-contain" />
                   ) : (
-                    <div className="flex flex-col items-center gap-2 py-10 text-ink-muted">
+                    <div className="w-full h-full flex flex-col items-center justify-center gap-2 text-ink-muted">
                       <svg viewBox="0 0 24 24" className="w-10 h-10 fill-current opacity-40">
                         <path d="M12 15.2a3.2 3.2 0 1 0 0-6.4 3.2 3.2 0 0 0 0 6.4z"/>
                         <path d="M9 3 7.17 5H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.17L15 3H9zm3 15a5 5 0 1 1 0-10 5 5 0 0 1 0 10z"/>
@@ -652,13 +658,13 @@ function VistaServicios({ solicitudes, cargando, error, onRecargar, onAnular, on
     <div className="flex flex-col gap-6">
       {/* Título + acciones */}
       <div className="flex flex-col items-center gap-4">
-        <h1 className="text-3xl font-black text-ink">Servicios Solicitados</h1>
+        <h1 className="text-3xl font-black text-ink">Bienes o Servicios Solicitados</h1>
         <button
           onClick={onNuevoServicio}
           className="flex items-center gap-2 px-5 py-2.5 rounded-full bg-ink text-white text-sm font-bold hover:bg-zinc-800 active:scale-[0.97] transition-all shadow-sm"
         >
           <IconPlus />
-          Nuevo Servicio
+          Nuevo
         </button>
       </div>
 
@@ -727,10 +733,12 @@ function ClienteDashboardPage() {
     Promise.all([
       listarSolicitudes(idCliente),
       obtenerTecnicosAceptaron(idCliente),
-    ]).then(([solRes, aceptRes]) => {
+      contarTecnicosPorServicio(),
+    ]).then(([solRes, aceptRes, disponiblesRes]) => {
       if (cancelado) return
       if (solRes.success) {
         const mapa = aceptRes.success ? aceptRes.mapa : {}
+        const mapaDisponibles = disponiblesRes.success ? disponiblesRes.mapa : {}
         const enriquecidas = solRes.solicitudes
           .filter(s => {
             const e = (s.estado ?? '').toLowerCase().trim()
@@ -739,6 +747,7 @@ function ClienteDashboardPage() {
           .map(s => ({
             ...s,
             interesados: mapa[String(s.idSolicitud)] ?? 0,
+            tecnicosDisponibles: mapaDisponibles[String(s.idServicio)] ?? 0,
           }))
         setSolicitudes(enriquecidas)
       } else {
@@ -767,6 +776,11 @@ function ClienteDashboardPage() {
   function handleLogout() {
     clearSession()
     navigate('/')
+  }
+
+  async function handleIrTecnico() {
+    const esTecnico = await esUsuarioTecnico(idCliente)
+    navigate(esTecnico ? '/tecnico' : '/registro-tecnico')
   }
 
   async function handleAnular(id: number) {
@@ -856,6 +870,12 @@ function ClienteDashboardPage() {
         tabs={[]}
         rightSlot={
           <>
+            <button
+              onClick={handleIrTecnico}
+              className="hidden sm:flex items-center gap-1.5 px-3.5 h-9 rounded-full bg-black/10 hover:bg-black/20 text-ink text-xs font-bold transition-colors"
+            >
+              👷 Tengo una tienda/Tengo un taller
+            </button>
             <button className="w-9 h-9 rounded-full bg-black/10 hover:bg-black/20 flex items-center justify-center text-ink transition-colors">
               <IconSearch />
             </button>

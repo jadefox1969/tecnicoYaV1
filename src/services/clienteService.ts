@@ -14,6 +14,7 @@ export type Solicitud = {
   ubicacion: string | null
   nombreServicio: string
   interesados: number   // técnicos que mostraron interés en esta solicitud
+  tecnicosDisponibles: number   // técnicos con esa categoría ACTIVA en todo el sistema
 }
 
 type ListarSolicitudesResponse =
@@ -50,6 +51,17 @@ export function obtenerTecnicosAceptaron(idCliente: number) {
     | { success: true;  mapa: Record<string, number> }
     | { success: false; message: string }
   >('tecnicos-aceptaron-solicitudes.php', { idCliente })
+}
+
+// ── Técnicos disponibles por categoría de servicio ──────────────────────────
+
+export async function contarTecnicosPorServicio(): Promise<
+  | { success: true;  mapa: Record<string, number> }
+  | { success: false; message: string }
+> {
+  const res  = await fetch(`${API}/servicios/contar-tecnicos-por-servicio.php`)
+  const data = await res.json().catch(() => ({ success: false, message: `Error (${res.status})` }))
+  return data
 }
 
 // ── Servicios disponibles ──────────────────────────────────────────────────

@@ -51,6 +51,22 @@ export async function obtenerOfertasTecnico(idUsuario: number): Promise<
   return { success: false, message: res.message ?? 'Error' }
 }
 
+export async function contarPendientesTecnico(idUsuario: number): Promise<
+  | { success: true;  mapaPendientes: Record<string, number>; mapaAceptados: Record<string, number> }
+  | { success: false; message: string }
+> {
+  const url = new URL(`${API}/servicios/contar-pendientes-tecnico.php`)
+  url.searchParams.set('idUsuario', String(idUsuario))
+  const res  = await fetch(url.toString())
+  const data = await res.json().catch(() => ({ success: false, message: `Error (${res.status})` }))
+  return data
+}
+
+export async function esUsuarioTecnico(idUsuario: number): Promise<boolean> {
+  const res = await obtenerOfertasTecnico(idUsuario)
+  return res.success && res.esTecnico
+}
+
 export async function toggleServicio(
   idUsuario: number,
   idServicio: number,
