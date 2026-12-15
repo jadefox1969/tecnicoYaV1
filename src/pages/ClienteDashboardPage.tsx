@@ -2,7 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { clearSession, getUser } from '../services/authService'
 import Navbar from '../components/Navbar'
-import { listarSolicitudes, obtenerTecnicosAceptaron, contarTecnicosPorServicio, anularSolicitud, listarServicios, crearSolicitud, obtenerTecnicosInteresados, eliminarAceptacion, type Solicitud, type ServicioTecnico, type TecnicoInteresado } from '../services/clienteService'
+import { listarSolicitudes, obtenerTecnicosAceptaron, contarTecnicosPorServicio, anularSolicitud, listarServicios, crearSolicitud, obtenerTecnicosInteresados, eliminarAceptacion, calificarSolicitud, type Solicitud, type ServicioTecnico, type TecnicoInteresado } from '../services/clienteService'
 import { esUsuarioTecnico } from '../services/tecnicoService'
 
 // ── Íconos ─────────────────────────────────────────────────────────────────
@@ -245,16 +245,295 @@ function ModalTecnicosInteresados({
   )
 }
 
+// ── Estrellas de calificación ───────────────────────────────────────────────
+
+function Estrellas({ valor, onChange, tamano = 'sm' }: { valor: number; onChange?: (v: number) => void; tamano?: 'sm' | 'lg' }) {
+  const [hover, setHover] = useState(0)
+  const interactivo = !!onChange
+  const size = tamano === 'lg' ? 'w-8 h-8' : 'w-4 h-4'
+
+  return (
+    <div className="flex items-center gap-1">
+      {[1, 2, 3, 4, 5].map(n => {
+        const activa = n <= (hover || valor)
+        return (
+          <button
+            key={n}
+            type="button"
+            disabled={!interactivo}
+            onClick={() => onChange?.(n)}
+            onMouseEnter={() => interactivo && setHover(n)}
+            onMouseLeave={() => interactivo && setHover(0)}
+            className={interactivo ? 'cursor-pointer' : 'cursor-default'}
+          >
+            <svg viewBox="0 0 24 24" className={`${size} transition-colors ${activa ? 'fill-brand' : 'fill-zinc-200'}`}>
+              <path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z" />
+            </svg>
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
+// ── Modal calificar servicio ────────────────────────────────────────────────
+
+function ModalCalificar({
+  idSolicitud,
+  nombreServicio,
+  yaCompletado,
+  onClose,
+  onCalificado,
+}: {
+  idSolicitud: number
+  nombreServicio: string
+  yaCompletado: boolean
+  onClose: () => void
+  onCalificado: (puntaje: number, idTecnico: number) => void
+}) {
+  const [tecnicos,   setTecnicos]   = useState<TecnicoInteresado[]>([])
+  const [cargando,   setCargando]   = useState(true)
+  const [idTecnico,  setIdTecnico]  = useState<number | null>(null)
+  const [puntaje,    setPuntaje]    = useState(0)
+  const [enviando,   setEnviando]   = useState(false)
+  const [error,      setError]      = useState<string | null>(null)
+
+  useEffect(() => {
+    let cancelado = false
+    obtenerTecnicosInteresados(idSolicitud).then(res => {
+      if (cancelado) return
+      if (res.success) {
+        setTecnicos(res.tecnicos)
+        if (res.tecnicos.length === 1) setIdTecnico(res.tecnicos[0].idTecnico)
+      } else {
+        setError(res.message)
+      }
+      setCargando(false)
+    }).catch(() => {
+      if (cancelado) return
+      setError('No se pudo conectar con el servidor.')
+      setCargando(false)
+    })
+    return () => { cancelado = true }
+  }, [idSolicitud])
+
+  async function handleSubmit() {
+    if (puntaje === 0 || !idTecnico) return
+    setEnviando(true)
+    setError(null)
+    const res = await calificarSolicitud(idSolicitud, idTecnico, puntaje)
+    if (res.success) {
+      onCalificado(puntaje, idTecnico)
+    } else {
+      setError(res.message ?? 'No se pudo enviar la calificación.')
+      setEnviando(false)
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+      <div className="bg-white rounded-3xl shadow-2xl w-full max-w-sm flex flex-col p-7 gap-5">
+
+        <div className="flex items-center justify-between">
+          <h3 className="font-black text-ink text-xl">Calificar técnico</h3>
+          <button
+            onClick={onClose}
+            className="w-9 h-9 rounded-full bg-zinc-100 flex items-center justify-center text-ink-muted hover:bg-zinc-200 transition-colors text-base font-bold"
+          >
+            ✕
+          </button>
+        </div>
+
+        <p className="text-sm text-ink-soft -mt-3">{nombreServicio}</p>
+
+        {cargando && (
+          <p className="text-sm text-ink-muted text-center py-6">Buscando técnico…</p>
+        )}
+
+        {!cargando && tecnicos.length === 0 && !error && (
+          <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-xl px-4 py-2.5 text-center">
+            No hay ningún técnico asociado a esta solicitud, no se puede calificar.
+          </p>
+        )}
+
+        {!cargando && tecnicos.length > 1 && (
+          <div className="flex flex-col gap-2">
+            <label className="text-xs font-bold text-ink-muted uppercase tracking-wide">¿A qué técnico calificás?</label>
+            {tecnicos.map(t => (
+              <button
+                key={t.idTecnico}
+                type="button"
+                onClick={() => setIdTecnico(t.idTecnico)}
+                className={`text-left px-4 py-2.5 rounded-2xl border text-sm font-semibold transition-all ${
+                  idTecnico === t.idTecnico
+                    ? 'border-ink bg-ink text-white'
+                    : 'border-zinc-200 text-ink hover:bg-zinc-50'
+                }`}
+              >
+                {t.nombres} {t.apellidos}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {!cargando && tecnicos.length > 0 && (
+          <div className="flex flex-col items-center gap-3 py-1">
+            <Estrellas valor={puntaje} onChange={idTecnico ? setPuntaje : undefined} tamano="lg" />
+            <p className="text-xs text-ink-muted">
+              {!idTecnico ? 'Elegí un técnico primero' : puntaje === 0 ? 'Toca una estrella para calificar' : `${puntaje} de 5 estrellas`}
+            </p>
+            {!yaCompletado && (
+              <p className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 text-center">
+                Al calificar, el servicio se marcará como completado.
+              </p>
+            )}
+          </div>
+        )}
+
+        {error && (
+          <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-xl px-4 py-2.5 text-center">
+            {error}
+          </p>
+        )}
+
+        <button
+          onClick={handleSubmit}
+          disabled={puntaje === 0 || !idTecnico || enviando}
+          className="w-full py-4 rounded-2xl bg-ink text-white font-black text-sm hover:bg-zinc-800 active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed transition-all"
+        >
+          {enviando ? 'Enviando…' : 'Enviar calificación'}
+        </button>
+      </div>
+    </div>
+  )
+}
+
+// ── Modal contactar técnico que atendió ─────────────────────────────────────
+
+function ModalContactarTecnico({
+  idSolicitud,
+  idTecnico,
+  onClose,
+}: {
+  idSolicitud: number
+  idTecnico: number
+  onClose: () => void
+}) {
+  const [tecnico,  setTecnico]  = useState<TecnicoInteresado | null>(null)
+  const [cargando, setCargando] = useState(true)
+  const [error,    setError]    = useState<string | null>(null)
+
+  useEffect(() => {
+    let cancelado = false
+    obtenerTecnicosInteresados(idSolicitud).then(res => {
+      if (cancelado) return
+      if (res.success) {
+        const encontrado = res.tecnicos.find(t => t.idTecnico === idTecnico) ?? null
+        if (encontrado) setTecnico(encontrado)
+        else setError('No se encontró la información del técnico.')
+      } else {
+        setError(res.message)
+      }
+      setCargando(false)
+    }).catch(() => {
+      if (cancelado) return
+      setError('No se pudo conectar con el servidor.')
+      setCargando(false)
+    })
+    return () => { cancelado = true }
+  }, [idSolicitud, idTecnico])
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+      <div className="bg-white rounded-3xl shadow-2xl w-full max-w-sm flex flex-col p-7 gap-5">
+
+        <div className="flex items-center justify-between">
+          <h3 className="font-black text-ink text-xl">Técnico que atendió</h3>
+          <button
+            onClick={onClose}
+            className="w-9 h-9 rounded-full bg-zinc-100 flex items-center justify-center text-ink-muted hover:bg-zinc-200 transition-colors text-base font-bold"
+          >
+            ✕
+          </button>
+        </div>
+
+        {cargando && (
+          <p className="text-sm text-ink-muted text-center py-8">Cargando…</p>
+        )}
+
+        {error && (
+          <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-xl px-4 py-2.5 text-center">
+            {error}
+          </p>
+        )}
+
+        {!cargando && !error && tecnico && (
+          <div className="flex flex-col gap-3">
+            <div>
+              <p className="text-xs font-bold text-ink-muted uppercase tracking-wide">Técnico</p>
+              <p className="font-bold text-ink text-lg">{tecnico.nombres} {tecnico.apellidos}</p>
+            </div>
+            {tecnico.direccion && (
+              <p className="text-sm">
+                <span className="font-bold text-ink">Dirección: </span>
+                <span className="text-ink-soft">{tecnico.direccion}</span>
+              </p>
+            )}
+            {tecnico.correoElectronico && (
+              <p className="text-sm">
+                <span className="font-bold text-ink">Correo: </span>
+                <span className="text-ink-soft">{tecnico.correoElectronico}</span>
+              </p>
+            )}
+            {tecnico.nroCelular && (
+              <p className="text-sm">
+                <span className="font-bold text-ink">Celular: </span>
+                <span className="text-ink-soft">{tecnico.nroCelular}</span>
+              </p>
+            )}
+            <div className="flex gap-2 mt-2">
+              {tecnico.nroCelular && (
+                <a
+                  href={`tel:${tecnico.nroCelular}`}
+                  className="flex-1 py-3 rounded-2xl bg-ink text-white text-sm font-bold text-center hover:bg-zinc-800 transition-colors"
+                >
+                  Llamar
+                </a>
+              )}
+              {tecnico.ubicacion && (
+                <a
+                  href={`https://maps.google.com/?q=${extraerCoordenadas(tecnico.ubicacion)}`}
+                  target="_blank" rel="noopener noreferrer"
+                  className="flex-1 py-3 rounded-2xl border border-zinc-300 text-ink text-sm font-bold text-center hover:bg-zinc-50 transition-colors"
+                >
+                  Ver mapa
+                </a>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
 // ── Tarjeta de servicio ─────────────────────────────────────────────────────
 
-function ServicioCard({ s, onAnular }: { s: Solicitud; onAnular: (id: number) => void }) {
-  const puedeAnular = normalizarEstado(s.estado) === 'pendiente'
+function ServicioCard({ s, onAnular, onCalificado }: { s: Solicitud; onAnular: (id: number) => void; onCalificado: (id: number, puntaje: number, idTecnico: number) => void }) {
+  const estadoNorm    = normalizarEstado(s.estado)
+  const puntaje        = Number(s.puntaje) || 0
+  const idTecnicoCalificado = s.idTecnicoCalificado ? Number(s.idTecnicoCalificado) : null
+  const puedeAnular    = estadoNorm === 'pendiente'
+  const puedeCalificar = estadoNorm !== 'cancelado' && puntaje === 0
+  const puedeContactar = estadoNorm === 'completado' && !!idTecnicoCalificado
   const interesados = s.interesados ?? 0
   const fotoUrl     = s.foto
     ? `${import.meta.env.VITE_API_BASE_URL}/cliente/${s.foto}`
     : null
-  const [fotoAmpliada,   setFotoAmpliada]   = useState(false)
-  const [detalleAbierto, setDetalleAbierto] = useState(false)
+  const [fotoAmpliada,    setFotoAmpliada]    = useState(false)
+  const [contactarAbierto, setContactarAbierto] = useState(false)
+  const [detalleAbierto,  setDetalleAbierto]  = useState(false)
+  const [calificarAbierto, setCalificarAbierto] = useState(false)
 
   return (
     <>
@@ -343,6 +622,23 @@ function ServicioCard({ s, onAnular }: { s: Solicitud; onAnular: (id: number) =>
             {extraerCoordenadas(s.ubicacion)}
           </p>
         )}
+        {estadoNorm !== 'cancelado' && (
+          <p className="text-ink-soft flex items-center gap-2">
+            {puedeCalificar ? (
+              <button
+                onClick={() => setCalificarAbierto(true)}
+                className="font-semibold text-accent underline underline-offset-2 hover:opacity-70 transition-opacity"
+              >
+                Calificar
+              </button>
+            ) : (
+              <>
+                <span className="font-semibold text-ink-muted">Puntaje: </span>
+                <Estrellas valor={puntaje} />
+              </>
+            )}
+          </p>
+        )}
       </div>
 
       {/* Descripción */}
@@ -361,7 +657,7 @@ function ServicioCard({ s, onAnular }: { s: Solicitud; onAnular: (id: number) =>
           hover:bg-zinc-800 active:scale-[0.97]
           transition-all duration-150
         ">
-          Ver quienes estan interesados
+          Ver interesados
         </button>
         {puedeAnular ? (
           <button
@@ -376,10 +672,14 @@ function ServicioCard({ s, onAnular }: { s: Solicitud; onAnular: (id: number) =>
             Anular
           </button>
         ) : (
-          <button className="
+          <button
+            onClick={() => puedeContactar && setContactarAbierto(true)}
+            disabled={!puedeContactar}
+            className="
             flex-1 py-2 rounded-xl
             border border-zinc-300 text-ink text-xs font-bold
             hover:bg-zinc-50 active:scale-[0.97]
+            disabled:opacity-40 disabled:cursor-not-allowed disabled:active:scale-100
             transition-all duration-150
           ">
             Contactar
@@ -393,6 +693,24 @@ function ServicioCard({ s, onAnular }: { s: Solicitud; onAnular: (id: number) =>
         idSolicitud={s.idSolicitud}
         nombreServicio={s.nombreServicio}
         onClose={() => setDetalleAbierto(false)}
+      />
+    )}
+
+    {calificarAbierto && (
+      <ModalCalificar
+        idSolicitud={s.idSolicitud}
+        nombreServicio={s.nombreServicio}
+        yaCompletado={estadoNorm === 'completado'}
+        onClose={() => setCalificarAbierto(false)}
+        onCalificado={(puntaje, idTecnico) => { setCalificarAbierto(false); onCalificado(s.idSolicitud, puntaje, idTecnico) }}
+      />
+    )}
+
+    {contactarAbierto && idTecnicoCalificado && (
+      <ModalContactarTecnico
+        idSolicitud={s.idSolicitud}
+        idTecnico={idTecnicoCalificado}
+        onClose={() => setContactarAbierto(false)}
       />
     )}
     </>
@@ -649,10 +967,11 @@ type VistaServiciosProps = {
   error: string | null
   onRecargar: () => void
   onAnular: (id: number) => void
+  onCalificado: (id: number, puntaje: number, idTecnico: number) => void
   onNuevoServicio: () => void
 }
 
-function VistaServicios({ solicitudes, cargando, error, onRecargar, onAnular, onNuevoServicio }: VistaServiciosProps) {
+function VistaServicios({ solicitudes, cargando, error, onRecargar, onAnular, onCalificado, onNuevoServicio }: VistaServiciosProps) {
 
   return (
     <div className="flex flex-col gap-6">
@@ -699,9 +1018,9 @@ function VistaServicios({ solicitudes, cargando, error, onRecargar, onAnular, on
       )}
 
       {!cargando && !error && solicitudes.length > 0 && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4 gap-4">
           {solicitudes.map(s => (
-            <ServicioCard key={s.idSolicitud} s={s} onAnular={onAnular} />
+            <ServicioCard key={s.idSolicitud} s={s} onAnular={onAnular} onCalificado={onCalificado} />
           ))}
         </div>
       )}
@@ -790,6 +1109,10 @@ function ClienteDashboardPage() {
     } else {
       alert(res.message ?? 'No se pudo anular la solicitud.')
     }
+  }
+
+  function handleCalificado(id: number, puntaje: number, idTecnico: number) {
+    setSolicitudes(prev => prev.map(s => s.idSolicitud === id ? { ...s, puntaje, idTecnicoCalificado: idTecnico, estado: 'Completado' } : s))
   }
 
   const nombre = user?.nombres ?? 'Cliente'
@@ -896,6 +1219,7 @@ function ClienteDashboardPage() {
           error={errorFetch}
           onRecargar={() => { setCargando(true); setErrorFetch(null); setRecargar(n => n + 1) }}
           onAnular={handleAnular}
+          onCalificado={handleCalificado}
           onNuevoServicio={() => setModal(true)}
         />
       </main>

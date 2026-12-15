@@ -95,9 +95,9 @@ try {
 
     try {
         $mail->isSMTP();
-        $mail->Host       = 'mail.ubuntupomodoro.com';
+        $mail->Host       = 'mail.aquihay360.com';
         $mail->SMTPAuth   = true;
-        $mail->Username   = '_mainaccount@ubuntupomodoro.com';
+        $mail->Username   = '_mainaccount@aquihay360.com';
         $mail->Password   = 'JXK.q481in#s'; // <-- PON AQUÍ LA CONTRASEÑA REAL
         $mail->SMTPSecure = PHPMailer::ENCRYPTION_SMTPS;
         $mail->Port       = 465;
@@ -120,7 +120,7 @@ try {
             };
         }
 
-        $mail->setFrom('hupomod@ubuntupomodoro.com', 'ServGo');
+        $mail->setFrom('hupomod@aquihay360.com', 'ServGo');
         $mail->addAddress($email, $displayName);
 
         $mail->isHTML(true);

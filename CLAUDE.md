@@ -39,9 +39,12 @@ En local puede apuntar a `http://localhost/api`.
 src/
 ├── assets/           imágenes y SVGs
 ├── components/
-│   ├── Button.tsx    botón reutilizable (variant: primary | outline, size: sm | md | lg)
-│   ├── Input.tsx     input con toggle de contraseña integrado
-│   └── Navbar.tsx    barra de navegación (props: tabs?, rightSlot?, className?)
+│   ├── Button.tsx         botón reutilizable (variant: primary | outline, size: sm | md | lg)
+│   ├── Input.tsx          input con toggle de contraseña integrado
+│   ├── Navbar.tsx         barra de navegación (props: tabs?, rightSlot?, className?)
+│   ├── StatCard.tsx       tarjeta de estadística (icon, label, value, accent)
+│   ├── EstadoPill.tsx     badge de estado genérico (tono: verde|ambar|rojo|azul|gris)
+│   └── PerfilDropdown.tsx dropdown de perfil reutilizable (avatar, datos, ver perfil, cerrar sesión)
 ├── pages/
 │   ├── LoginPage.tsx              login (split-panel desktop / mobile)
 │   ├── RegisterPage.tsx           registro de usuario
@@ -50,13 +53,15 @@ src/
 │   ├── SelectRolePage.tsx         selección de rol post-login
 │   ├── ClienteDashboardPage.tsx   dashboard completo para rol cliente
 │   ├── TecnicoDashboardPage.tsx   dashboard para rol técnico
-│   └── RegistroTecnicoPage.tsx    registro de perfil técnico (nuevo técnico)
+│   ├── RegistroTecnicoPage.tsx    registro de perfil técnico (nuevo técnico)
+│   └── AdminDashboardPage.tsx     dashboard para rol administrador
 ├── router/
 │   └── index.tsx    todas las rutas (AppRouter)
 ├── services/
 │   ├── authService.ts      login, register, recuperación, sesión localStorage
 │   ├── clienteService.ts   todas las llamadas API del rol cliente
-│   └── tecnicoService.ts   todas las llamadas API del rol técnico
+│   ├── tecnicoService.ts   todas las llamadas API del rol técnico
+│   └── adminService.ts     todas las llamadas API del rol administrador
 └── index.css        tema Tailwind con tokens de color personalizados
 ```
 
@@ -72,6 +77,7 @@ src/
 | `/cliente` | ClienteDashboardPage |
 | `/tecnico` | TecnicoDashboardPage |
 | `/registro-tecnico` | RegistroTecnicoPage |
+| `/admin` | AdminDashboardPage |
 
 ## Sistema de diseño (tokens CSS)
 
@@ -121,8 +127,10 @@ Props: `tabs?: NavTab[]`, `rightSlot?: ReactNode`, `className?: string`
 
 Tipo `Usuario`:
 ```ts
-{ idUsuario, nombres, apellidos, ci, correoElectronico, nroCelular, estado, fechaRegistro }
+{ idUsuario, nombres, apellidos, ci, correoElectronico, nroCelular, estado, fechaRegistro, rol?: 'ADMIN' }
 ```
+
+**Login de administrador:** `login.php` primero busca el correo en la tabla `usuariosAdmin` (separada de `usuarios`, ver sección Base de datos). Si coincide, valida contraseña y responde con `user.rol = 'ADMIN'`; si no, sigue el flujo normal contra `usuarios`. En `LoginPage.tsx`, si `res.user.rol === 'ADMIN'` se navega a `/admin` directamente, sin pasar por la detección de técnico/cliente.
 
 ## Dashboard cliente (`/cliente`)
 
@@ -232,6 +240,30 @@ Formulario para crear perfil de técnico si el usuario no tiene uno:
 - Geolocalización silenciosa en background (GPS real o fallback Cochabamba)
 - Submit → POST `FormData` a `tecnicos/registrar.php` → redirige a `/tecnico`
 
+## Dashboard admin (`/admin`)
+
+Layout: idéntico patrón al de cliente/técnico — Navbar sticky sin tabs + fondo degradado amarillo + badge "🛡️ Panel Administrador".
+
+**Estadísticas:** fila de 5 `StatCard` (usuarios totales, técnicos, solicitudes pendientes/en proceso/completadas) desde `obtenerEstadisticas()`.
+
+**Selector de pestañas** (estado local, no rutas): Usuarios · Técnicos · Solicitudes — segmented control estilo `bg-white/70 rounded-full`, activo `bg-ink text-white`.
+
+- **Vista Usuarios:** tabla con nombre, correo, celular, badge Rol (Cliente/Técnico vía `esTecnico`), badge Estado, fecha registro, botón Activar/Desactivar (actualización optimista + reversión en error, igual patrón que el toggle de servicios del técnico).
+- **Vista Técnicos:** tabla con nombre, correo, dirección, número de registro, cantidad de servicios activos, estado, fecha. Solo lectura.
+- **Vista Solicitudes:** tabla de las últimas 100 solicitudes de todos los clientes (cliente, servicio, badge estado, fecha). Solo lectura.
+
+**`adminService.ts`** expone:
+
+| Función | Método | Endpoint |
+|---|---|---|
+| `obtenerEstadisticas()` | GET | `admin/estadisticas.php` |
+| `listarUsuariosAdmin()` | GET | `admin/listar-usuarios.php` |
+| `listarTecnicosAdmin()` | GET | `admin/listar-tecnicos.php` |
+| `listarSolicitudesAdmin()` | GET | `admin/listar-solicitudes.php` |
+| `actualizarEstadoUsuario(idUsuario, estado)` | POST | `admin/actualizar-estado-usuario.php` |
+
+`actualizarEstadoUsuario` estado: `'ACTIVO'` o `'INACTIVO'` — actualiza la columna `estado` en `usuarios`.
+
 ## Base de datos
 
 **Servidor:** MariaDB 10.6 en localhost:3306  
@@ -266,9 +298,25 @@ Formulario para crear perfil de técnico si el usuario no tiene uno:
 
 > El combo "Tipo de servicio" se carga dinámicamente desde `listarServicios()` en todos los formularios (cliente y técnico).
 
+### Tabla `usuariosAdmin`
+
+Tabla **separada** de `usuarios` — solo administradores, sin registro público (se crean a mano desde phpMyAdmin). Mismo shape que `usuarios`:
+
+| Columna | Notas |
+|---|---|
+| `idUsuario` | int AI PK |
+| `nombres`, `apellidos`, `ci` | — |
+| `correoElectronico` | usado para el login |
+| `contrasena` | hash `password_hash` |
+| `nroCelular` | — |
+| `estado` | `ACTIVO` |
+| `fechaRegistro` | — |
+
+`login.php` consulta esta tabla **antes** que `usuarios`; si el correo coincide, ese login se resuelve como admin (`rol: 'ADMIN'`) sin tocar la tabla `usuarios`.
+
 ## Lógica de negocio — Roles del sistema
 
-El sistema tiene **dos roles** seleccionables tras el login (`/select-role`).
+El sistema tiene **dos roles** seleccionables tras el login (`/select-role`) — Cliente y Técnico — más un rol **Administrador** independiente, detectado automáticamente en `login.php` (no pasa por `/select-role`).
 
 ### Rol: Cliente
 - Puede **solicitar servicios** de las categorías disponibles.
@@ -306,7 +354,10 @@ Los PHP viven en `c:\xampp\htdocs\AppServicesV5\api\`. Subdirectorios relevantes
 | `cliente/` | serviciossolicitados, nuevaSolicitudServicio, anularSolicitudServicio, tecnicos-aceptaron-solicitudes |
 | `servicios/` | listar-servicios, obtener-todos-servicios-tecnico, actualizar-estado-oferta, aceptacion-solicitud-servicio, tecnicos-aceptaron-solicitud, eliminar-aceptacion-solicitud |
 | `tecnicos/` | registrar, obtener-servicios, interesadosPorOfertas |
-| `usuarios/` | login, registrar, recuperación de contraseña |
+| `usuarios/` | login (detecta admin vía `usuariosAdmin` antes que `usuarios`), registrar, recuperación de contraseña |
+| `admin/` | estadisticas, listar-usuarios, listar-tecnicos, listar-solicitudes, actualizar-estado-usuario |
+
+> **Importante:** el frontend (`.env`) apunta a `https://ubuntupomodoro.com/api`, no al XAMPP local — los cambios en `c:\xampp\htdocs\AppServicesV5\api\` deben subirse al servidor de producción (cPanel/FTP) para que el login de admin y los endpoints de `admin/` funcionen desde la app.
 
 ## Pendiente / próximos pasos
 

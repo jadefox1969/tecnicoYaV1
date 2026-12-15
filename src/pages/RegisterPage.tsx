@@ -15,6 +15,33 @@ type FormState = {
   confirmPassword: string
 }
 
+// Límites según el tamaño de columna en la tabla `usuarios` (varchar)
+const LIMITES = {
+  nombres: 50,
+  apellidos: 80,
+  ci: 8,
+  celular: 8,
+  email: 40,
+  password: 15,
+} as const
+
+function validarFormulario(form: FormState): string | null {
+  if (!form.nombres.trim())                  return 'El nombre es requerido.'
+  if (form.nombres.length > LIMITES.nombres)     return `El nombre no puede superar los ${LIMITES.nombres} caracteres.`
+  if (!form.apellidos.trim())                return 'El apellido es requerido.'
+  if (form.apellidos.length > LIMITES.apellidos) return `El apellido no puede superar los ${LIMITES.apellidos} caracteres.`
+  if (!form.ci.trim())                       return 'El CI es requerido.'
+  if (form.ci.length > LIMITES.ci)               return `El CI no puede superar los ${LIMITES.ci} caracteres.`
+  if (!form.celular.trim())                  return 'El celular es requerido.'
+  if (form.celular.length > LIMITES.celular)     return `El celular no puede superar los ${LIMITES.celular} caracteres.`
+  if (!form.email.trim())                    return 'El correo electrónico es requerido.'
+  if (form.email.length > LIMITES.email)         return `El correo no puede superar los ${LIMITES.email} caracteres.`
+  if (form.password.length < 5 || form.password.length > LIMITES.password)
+    return `La contraseña debe tener entre 5 y ${LIMITES.password} caracteres.`
+  if (form.password !== form.confirmPassword) return 'Las contraseñas no coinciden.'
+  return null
+}
+
 function RegisterPage() {
   const [form, setForm] = useState<FormState>({
     nombres: '',
@@ -41,8 +68,9 @@ function RegisterPage() {
   async function doSubmit() {
     setError(null)
 
-    if (form.password !== form.confirmPassword) {
-      setError('Las contraseñas no coinciden.')
+    const errorValidacion = validarFormulario(form)
+    if (errorValidacion) {
+      setError(errorValidacion)
       return
     }
 
@@ -106,18 +134,18 @@ function RegisterPage() {
             <form onSubmit={handleSubmit} className="flex flex-col gap-3">
 
               <div className="grid grid-cols-2 gap-3">
-                <Input label="Nombres"   type="text" placeholder="Juan Carlos" value={form.nombres}   onChange={handleChange('nombres')} />
-                <Input label="Apellidos" type="text" placeholder="Pérez"        value={form.apellidos} onChange={handleChange('apellidos')} />
+                <Input label="Nombres"   type="text" placeholder="Juan Carlos" value={form.nombres}   onChange={handleChange('nombres')}   maxLength={LIMITES.nombres} />
+                <Input label="Apellidos" type="text" placeholder="Pérez"        value={form.apellidos} onChange={handleChange('apellidos')} maxLength={LIMITES.apellidos} />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
-                <Input label="CI"      type="text" placeholder="12345678"     value={form.ci}      onChange={handleChange('ci')} />
-                <Input label="Celular" type="tel"  placeholder="+591 7000000" value={form.celular} onChange={handleChange('celular')} />
+                <Input label="CI"      type="text" placeholder="12345678"     value={form.ci}      onChange={handleChange('ci')}      maxLength={LIMITES.ci} />
+                <Input label="Celular" type="tel"  placeholder="+591 7000000" value={form.celular} onChange={handleChange('celular')} maxLength={LIMITES.celular} />
               </div>
 
-              <Input label="Correo electrónico" type="email"    placeholder="tu@email.com" value={form.email}           onChange={handleChange('email')} />
-              <Input label="Contraseña"         type="password" placeholder="•••••••"      value={form.password}        onChange={handleChange('password')} />
-              <Input label="Confirmar contraseña" type="password" placeholder="•••••••"    value={form.confirmPassword} onChange={handleChange('confirmPassword')} />
+              <Input label="Correo electrónico" type="email"    placeholder="tu@email.com" value={form.email}           onChange={handleChange('email')}           maxLength={LIMITES.email} />
+              <Input label="Contraseña"         type="password" placeholder="•••••••"      value={form.password}        onChange={handleChange('password')}        maxLength={LIMITES.password} />
+              <Input label="Confirmar contraseña" type="password" placeholder="•••••••"    value={form.confirmPassword} onChange={handleChange('confirmPassword')} maxLength={LIMITES.password} />
 
               {error && (
                 <p className="text-sm text-red-600 bg-red-50 border border-red-200 rounded-xl px-4 py-2.5 text-center">

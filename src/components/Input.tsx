@@ -8,9 +8,10 @@ interface InputProps {
   onChange?: (e: React.ChangeEvent<HTMLInputElement>) => void
   size?: 'sm' | 'md'
   readOnly?: boolean
+  maxLength?: number
 }
 
-function Input({ label, type = 'text', placeholder, value, onChange, size = 'sm', readOnly = false }: InputProps) {
+function Input({ label, type = 'text', placeholder, value, onChange, size = 'sm', readOnly = false, maxLength }: InputProps) {
   const [showPassword, setShowPassword] = useState(false)
   const isPassword = type === 'password'
 
@@ -26,6 +27,7 @@ function Input({ label, type = 'text', placeholder, value, onChange, size = 'sm'
           value={value}
           onChange={onChange}
           readOnly={readOnly}
+          maxLength={maxLength}
           className={`
             w-full border border-zinc-200 rounded-xl px-4
             text-sm text-ink

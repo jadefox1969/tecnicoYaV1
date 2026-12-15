@@ -7,6 +7,7 @@ import SelectRolePage   from '../pages/SelectRolePage'
 import ClienteDashboardPage from '../pages/ClienteDashboardPage'
 import TecnicoDashboardPage  from '../pages/TecnicoDashboardPage'
 import RegistroTecnicoPage   from '../pages/RegistroTecnicoPage'
+import AdminDashboardPage    from '../pages/AdminDashboardPage'
 
 export function AppRouter() {
   return (
@@ -19,6 +20,7 @@ export function AppRouter() {
       <Route path="/cliente"         element={<ClienteDashboardPage />} />
       <Route path="/tecnico"          element={<TecnicoDashboardPage />} />
       <Route path="/registro-tecnico" element={<RegistroTecnicoPage />} />
+      <Route path="/admin"           element={<AdminDashboardPage />} />
     </Routes>
   )
 }

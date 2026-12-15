@@ -11,6 +11,7 @@ export type Usuario = {
   nroCelular: string
   estado: 'ACTIVO' | 'REGISTRADO' | 'INACTIVO'
   fechaRegistro: string
+  rol?: 'ADMIN'
 }
 
 type ApiOk<T> = { success: true; message: string } & T

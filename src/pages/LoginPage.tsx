@@ -1,11 +1,12 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import Navbar from '../components/Navbar'
 import Button from '../components/Button'
 import Input from '../components/Input'
 import heroBg from '../assets/hero.png'
-import { login, saveSession } from '../services/authService'
-import { esUsuarioTecnico } from '../services/tecnicoService'
+import politicasPrivacidadPdf from '../assets/politicasPrivacidad.pdf'
+import { login, saveSession, getToken, validateToken, clearSession } from '../services/authService'
+import { routePorRol } from '../services/rolRouting'
 
 function LoginPage() {
   const [email, setEmail] = useState('')
@@ -13,11 +14,43 @@ function LoginPage() {
   const [rememberMe, setRememberMe] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
+  const [verificandoSesion, setVerificandoSesion] = useState(true)
+  const [showPrivacidad, setShowPrivacidad] = useState(false)
   const navigate = useNavigate()
+
+  // ── Sesión existente: si ya hay un token válido, entrar directo sin pedir credenciales ──
+  useEffect(() => {
+    const token = getToken()
+    if (!token) {
+      setVerificandoSesion(false)
+      return
+    }
+    let cancelado = false
+    validateToken(token).then(async res => {
+      if (cancelado) return
+      if (res.success) {
+        saveSession(token, res.user)
+        await routePorRol(res.user, navigate, { replace: true })
+      } else {
+        clearSession()
+        setVerificandoSesion(false)
+      }
+    }).catch(() => {
+      if (cancelado) return
+      setVerificandoSesion(false)
+    })
+    return () => { cancelado = true }
+  }, [navigate])
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
     setError(null)
+
+    if (password.length < 6 || password.length > 15) {
+      setError('La contraseña debe tener entre 6 y 15 caracteres.')
+      return
+    }
+
     setLoading(true)
 
     try {
@@ -27,13 +60,23 @@ function LoginPage() {
         return
       }
       saveSession(res.token, res.user)
-      const esTecnico = await esUsuarioTecnico(res.user.idUsuario)
-      navigate(esTecnico ? '/tecnico' : '/cliente')
+      await routePorRol(res.user, navigate)
     } catch {
       setError('No se pudo conectar con el servidor. Intenta de nuevo.')
     } finally {
       setLoading(false)
     }
+  }
+
+  if (verificandoSesion) {
+    return (
+      <div
+        className="min-h-screen flex items-center justify-center"
+        style={{ background: 'radial-gradient(ellipse at 65% 35%, #FDE68A 0%, #FBBF24 40%, #F59E0B 100%)' }}
+      >
+        <div className="w-10 h-10 rounded-full border-4 border-ink/20 border-t-ink animate-spin" />
+      </div>
+    )
   }
 
   return (
@@ -154,6 +197,7 @@ function LoginPage() {
                   placeholder="•••••••"
                   value={password}
                   onChange={e => setPassword(e.target.value)}
+                  maxLength={15}
                 />
 
                 <div className="flex items-center justify-between text-sm">
@@ -184,31 +228,39 @@ function LoginPage() {
                   {loading ? 'Ingresando…' : 'Acceso'}
                 </Button>
               </form>
-
-           
-
-              <p className="text-center text-sm text-ink-muted mt-7">
+<p className="text-center text-sm text-ink-muted mt-7">
                 ¿No tienes cuenta?{' '}
                 <Link to="/register" className="font-bold text-ink hover:text-ink-soft transition-colors">
                   Regístrate
                 </Link>
               </p>
 
-              <div className="my-6 h-px bg-zinc-100" />
+              <p className="text-center text-sm mt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowPrivacidad(true)}
+                  className="font-semibold text-accent underline underline-offset-2 hover:text-ink transition-colors"
+                >
+                  Política de privacidad
+                </button>
+              </p>
 
-              {/* Descarga app Android */}
+            </div>
+
+            {/* Insignia Google Play — debajo de la tarjeta, fuera de ella */}
+            <div className="mt-6 flex flex-col items-center gap-2 text-center">
+              <p className="text-sm font-semibold text-ink-soft">Llévanos en tu celular</p>
               <a
-                href="https://expo.dev/accounts/ecaballero/projects/servicesV5/builds/02ce2b2c-9c9a-4584-a876-223a607b6ffa"
-                download
-                className="flex items-center justify-center gap-3 w-full py-3 rounded-2xl bg-zinc-900 text-white hover:bg-zinc-700 active:scale-[0.98] transition-all"
+                href="https://play.google.com/store/apps/details?id=com.ecaballero.servicesV5"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-block transition-transform duration-200 hover:scale-105"
               >
-                <svg viewBox="0 0 24 24" className="w-5 h-5 fill-current flex-shrink-0" aria-hidden="true">
-                  <path d="M17.523 15.341a.97.97 0 0 1-.97-.97V9.63a.97.97 0 1 1 1.94 0v4.741a.97.97 0 0 1-.97.97zm-11.046 0a.97.97 0 0 1-.97-.97V9.63a.97.97 0 1 1 1.94 0v4.741a.97.97 0 0 1-.97.97zM6.812 7.21c0-.313.254-.567.567-.567h9.242c.313 0 .567.254.567.567v8.5a.567.567 0 0 1-.567.567H6.38a.567.567 0 0 1-.567-.567V7.21zm1.927-3.94 1.028-1.892a.207.207 0 0 0-.366-.194L8.36 3.09a5.998 5.998 0 0 0-2.987 5.186h13.254A5.998 5.998 0 0 0 15.64 3.09l-1.04-1.906a.207.207 0 0 0-.367.194l1.029 1.892A5.952 5.952 0 0 0 12 2.548a5.952 5.952 0 0 0-3.261.722zM10.5 5.25a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0zm4.5 0a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0z"/>
-                </svg>
-                <div className="text-left leading-tight">
-                  <p className="text-[10px] text-white/60 font-medium">Descarga la app</p>
-                  <p className="text-sm font-black">AquiHay360.com para Android</p>
-                </div>
+                <img
+                  src="https://play.google.com/intl/es-419/badges/static/images/badges/es-419_badge_web_generic.png"
+                  alt="Disponible en Google Play"
+                  className="h-16 w-auto"
+                />
               </a>
             </div>
           </div>
@@ -218,6 +270,48 @@ function LoginPage() {
           UbuntuPomodoro © 2026 · AquiHay360.com
         </footer>
       </div>
+
+      {/* ── Modal: Política de privacidad ── */}
+      {showPrivacidad && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink/60 backdrop-blur-sm"
+          onClick={() => setShowPrivacidad(false)}
+        >
+          <div
+            className="bg-white rounded-3xl shadow-2xl ring-1 ring-black/5 w-full max-w-3xl h-[85vh] flex flex-col overflow-hidden"
+            onClick={e => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between px-6 py-4 border-b border-zinc-100">
+              <h2 className="text-lg font-black tracking-tight text-ink">Política de privacidad</h2>
+              <button
+                type="button"
+                onClick={() => setShowPrivacidad(false)}
+                aria-label="Cerrar"
+                className="w-9 h-9 rounded-full flex items-center justify-center text-ink-soft hover:bg-zinc-100 transition-colors"
+              >
+                <svg viewBox="0 0 24 24" className="w-5 h-5 fill-none stroke-current" strokeWidth="2" strokeLinecap="round">
+                  <path d="M6 6l12 12M18 6L6 18" />
+                </svg>
+              </button>
+            </div>
+            <iframe
+              src={politicasPrivacidadPdf}
+              title="Política de privacidad"
+              className="flex-1 w-full border-0"
+            />
+            <div className="px-6 py-3 border-t border-zinc-100 text-center">
+              <a
+                href={politicasPrivacidadPdf}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-sm font-semibold text-accent underline underline-offset-2 hover:text-ink transition-colors"
+              >
+                Abrir en una pestaña nueva
+              </a>
+            </div>
+          </div>
+        </div>
+      )}
 
     </div>
   )

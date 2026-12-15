@@ -12,6 +12,8 @@ export type Solicitud = {
   estado: string | null
   foto: string | null
   ubicacion: string | null
+  puntaje: number
+  idTecnicoCalificado: number | null
   nombreServicio: string
   interesados: number   // técnicos que mostraron interés en esta solicitud
   tecnicosDisponibles: number   // técnicos con esa categoría ACTIVA en todo el sistema
@@ -127,6 +129,16 @@ export async function anularSolicitud(idSolicitud: number): Promise<{ success: b
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ idSolicitud }),
+  })
+  const data = await res.json().catch(() => ({ success: false, message: `Error del servidor (${res.status})` }))
+  return data
+}
+
+export async function calificarSolicitud(idSolicitud: number, idTecnico: number, puntaje: number): Promise<{ success: boolean; message?: string }> {
+  const res  = await fetch(`${BASE}/calificarSolicitud.php`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ idSolicitud, idTecnico, puntaje }),
   })
   const data = await res.json().catch(() => ({ success: false, message: `Error del servidor (${res.status})` }))
   return data
